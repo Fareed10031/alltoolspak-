@@ -3,6 +3,8 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { HomePage } from '@/components/pages/HomePage';
 import dynamic from 'next/dynamic';
+import { CookieBanner } from '@/components/CookieBanner';
+import { Analytics } from '@vercel/analytics/react';
 import { safeStorage, safePrefersDark, safePushState } from '@/lib/storage';
 import { TOOLS } from '@/lib/config';
 import {
@@ -13,14 +15,6 @@ import {
   type CanonicalPageMeta,
 } from '@/src/lib/seoCanonical';
 
-const CookieBanner = dynamic<{ onNavigate?: (path: string) => void }>(
-  () => import('@/components/CookieBanner').then((m) => m.CookieBanner),
-  { ssr: false, loading: () => null }
-);
-const Analytics = dynamic(
-  () => import('@vercel/analytics/react').then((m) => m.Analytics),
-  { ssr: false, loading: () => null }
-);
 const AboutPage = dynamic(
   () => import('@/components/pages/AboutPage').then((m) => m.AboutPage),
   { ssr: false }

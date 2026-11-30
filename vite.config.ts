@@ -30,6 +30,24 @@ export default defineConfig(() => {
         'next/image': path.resolve(__dirname, 'lib/next-image.tsx'),
       },
     },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'lucide-react',
+        '@vercel/analytics/react',
+        'clsx',
+        'tailwind-merge',
+        'date-fns',
+        'jspdf',
+        'jszip',
+        'pdf-lib',
+        'qrcode',
+        'jsqr',
+        'xlsx',
+        'motion',
+      ],
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

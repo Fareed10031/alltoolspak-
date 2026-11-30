@@ -1,16 +1,10 @@
 'use client';
 
 import React from 'react';
-import dynamic from 'next/dynamic';
 import { HomePage } from '@/components/pages/HomePage';
 import { Header } from '@/components/Header';
 import BlackFooter from '@/components/BlackFooter';
-import { TOOLS } from '@/lib/config';
-
-const CookieBanner = dynamic<{ onNavigate?: (path: string) => void }>(
-  () => import('@/components/CookieBanner').then((m) => m.CookieBanner),
-  { ssr: false }
-);
+import { CookieBanner } from '@/components/CookieBanner';
 
 export default function Page() {
   const navigateTo = (page: string) => {

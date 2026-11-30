@@ -37,11 +37,10 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({ ok: true, status: 'healthy' });
 });
 
-// Enable Cross-Origin Isolation headers safely for WebAssembly / ONNX Runtime Web
+// Allow safe cross-origin resource loading (AdSense, Analytics, external fonts)
 app.use((_req, res, next) => {
   try {
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   } catch (err) {
     console.warn('[Server] Header middleware warning:', err);
   }
