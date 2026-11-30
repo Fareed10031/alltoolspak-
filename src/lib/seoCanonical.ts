@@ -76,9 +76,9 @@ export const CANONICAL_PAGES: Record<string, CanonicalPageMeta> = {
     slug: 'currency-gold-rates',
     name: 'Live Currency & Gold Rates',
     category: 'Finance',
-    title: 'Live Currency & Gold Rates Today (USD to PKR & 24K Tola) | AllToolsPK',
+    title: 'Live Currency Rates in Pakistan Today 2026 - USD to PKR, Gold & Bitcoin | AllToolsPK',
     description:
-      'Track real-time USD to PKR interbank exchange rates across 150+ currencies plus live 24K & 22K gold prices per tola, 10 grams, and ounce.',
+      'Live USD to PKR, EUR, GBP, SAR, AED, and 180+ countries currency rates in Pakistan today, plus live Gold 24K/22K/21K per tola, Silver, and Bitcoin BTC rates.',
     canonical: `${SITE_URL}/currency-gold-rates`,
     robots: 'index, follow, max-image-preview:large',
     isTool: true,
@@ -375,6 +375,7 @@ export const ROUTE_ALIASES: Record<string, string> = {
   'eu-vat-calculator': 'amazon-eu-vat-calculator',
   'vat-calculator': 'amazon-eu-vat-calculator',
 
+  currency: 'currency-gold-rates',
   'live-currency-gold-rates': 'currency-gold-rates',
   'currency-gold': 'currency-gold-rates',
   'gold-rates': 'currency-gold-rates',

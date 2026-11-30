@@ -56,16 +56,6 @@ export function LiveRatesWidget() {
         formattedTime,
       });
       setError(null);
-
-      // Dynamic SEO Title - Fixes Indexing Issue
-      const newTitle = `USD to PKR Today ${usdToPkr.toFixed(2)} - 500 USD = ${Math.round(usdToPkr*500).toLocaleString('en-US')} PKR | Gold Per Tola Rs.${Math.round(sarafaTola).toLocaleString('en-US')} - ${formattedDate}`;
-      document.title = newTitle;
-
-      // Update Meta Description dynamically
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) {
-        metaDesc.setAttribute('content', `Live USD to PKR today ${usdToPkr.toFixed(2)}, 500 USD = ${Math.round(usdToPkr*500).toLocaleString('en-US')} PKR. Gold per tola Rs.${Math.round(sarafaTola).toLocaleString('en-US')}, 10 gram Rs.${Math.round(per10GramPKR).toLocaleString('en-US')}. Updated ${formattedDate}.`);
-      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Market data is refreshing';
       setError(msg);

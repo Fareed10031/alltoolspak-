@@ -26,210 +26,335 @@ interface CurrencyData {
 
 interface GoldRateData {
   pricePerOunceUSD: number;
+  silverPerOunceUSD?: number;
+  btcUSD?: number;
   lastUpdated: string;
 }
 
-// Popular currencies with flag emoji, country & name
-const POPULAR_CURRENCIES: Array<{ code: string; name: string; flag: string; country: string }> = [
+type CountryEntry = { code: string; name: string; flag: string; country: string };
+
+// 37 Core Countries + Major Global Currencies
+const POPULAR_CURRENCIES: CountryEntry[] = [
   { code: 'USD', name: 'US Dollar', flag: '🇺🇸', country: 'United States' },
-  { code: 'PKR', name: 'Pakistani Rupee', flag: '🇵🇰', country: 'Pakistan' },
-  { code: 'EUR', name: 'Euro', flag: '🇪🇺', country: 'Eurozone' },
   { code: 'GBP', name: 'British Pound', flag: '🇬🇧', country: 'United Kingdom' },
+  { code: 'EUR', name: 'Euro', flag: '🇪🇺', country: 'Euro Zone' },
   { code: 'SAR', name: 'Saudi Riyal', flag: '🇸🇦', country: 'Saudi Arabia' },
-  { code: 'AED', name: 'UAE Dirham', flag: '🇦🇪', country: 'United Arab Emirates' },
+  { code: 'AED', name: 'UAE Dirham', flag: '🇦🇪', country: 'UAE' },
   { code: 'CAD', name: 'Canadian Dollar', flag: '🇨🇦', country: 'Canada' },
   { code: 'AUD', name: 'Australian Dollar', flag: '🇦🇺', country: 'Australia' },
+  { code: 'INR', name: 'Indian Rupee', flag: '🇮🇳', country: 'India' },
+  { code: 'CNY', name: 'Chinese Yuan', flag: '🇨🇳', country: 'China' },
+  { code: 'JPY', name: 'Japanese Yen', flag: '🇯🇵', country: 'Japan' },
   { code: 'QAR', name: 'Qatari Riyal', flag: '🇶🇦', country: 'Qatar' },
   { code: 'KWD', name: 'Kuwaiti Dinar', flag: '🇰🇼', country: 'Kuwait' },
   { code: 'OMR', name: 'Omani Rial', flag: '🇴🇲', country: 'Oman' },
   { code: 'BHD', name: 'Bahraini Dinar', flag: '🇧🇭', country: 'Bahrain' },
-  { code: 'CNY', name: 'Chinese Yuan', flag: '🇨🇳', country: 'China' },
-  { code: 'JPY', name: 'Japanese Yen', flag: '🇯🇵', country: 'Japan' },
-  { code: 'INR', name: 'Indian Rupee', flag: '🇮🇳', country: 'India' },
   { code: 'TRY', name: 'Turkish Lira', flag: '🇹🇷', country: 'Turkey' },
-  { code: 'MYR', name: 'Malaysian Ringgit', flag: '🇲🇾', country: 'Malaysia' },
-  { code: 'SGD', name: 'Singapore Dollar', flag: '🇸🇬', country: 'Singapore' },
+  { code: 'RUB', name: 'Russian Ruble', flag: '🇷🇺', country: 'Russia' },
+  { code: 'KRW', name: 'South Korean Won', flag: '🇰🇷', country: 'South Korea' },
+  { code: 'BDT', name: 'Bangladeshi Taka', flag: '🇧🇩', country: 'Bangladesh' },
+  { code: 'AFN', name: 'Afghan Afghani', flag: '🇦🇫', country: 'Afghanistan' },
+  { code: 'IRR', name: 'Iranian Rial', flag: '🇮🇷', country: 'Iran' },
+  { code: 'IQD', name: 'Iraqi Dinar', flag: '🇮🇶', country: 'Iraq' },
   { code: 'CHF', name: 'Swiss Franc', flag: '🇨🇭', country: 'Switzerland' },
+  { code: 'SGD', name: 'Singapore Dollar', flag: '🇸🇬', country: 'Singapore' },
+  { code: 'MYR', name: 'Malaysian Ringgit', flag: '🇲🇾', country: 'Malaysia' },
+  { code: 'THB', name: 'Thai Baht', flag: '🇹🇭', country: 'Thailand' },
+  { code: 'NZD', name: 'New Zealand Dollar', flag: '🇳🇿', country: 'New Zealand' },
+  { code: 'ZAR', name: 'South African Rand', flag: '🇿🇦', country: 'South Africa' },
+  { code: 'BRL', name: 'Brazilian Real', flag: '🇧🇷', country: 'Brazil' },
+  { code: 'MXN', name: 'Mexican Peso', flag: '🇲🇽', country: 'Mexico' },
+  { code: 'IDR', name: 'Indonesian Rupiah', flag: '🇮🇩', country: 'Indonesia' },
+  { code: 'PHP', name: 'Philippine Peso', flag: '🇵🇭', country: 'Philippines' },
+  { code: 'LKR', name: 'Sri Lankan Rupee', flag: '🇱🇰', country: 'Sri Lanka' },
+  { code: 'NPR', name: 'Nepalese Rupee', flag: '🇳🇵', country: 'Nepal' },
+  { code: 'EGP', name: 'Egyptian Pound', flag: '🇪🇬', country: 'Egypt' },
+  { code: 'NGN', name: 'Nigerian Naira', flag: '🇳🇬', country: 'Nigeria' },
+  { code: 'KES', name: 'Kenyan Shilling', flag: '🇰🇪', country: 'Kenya' },
+  { code: 'PKR', name: 'Pakistani Rupee', flag: '🇵🇰', country: 'Pakistan' },
 ];
+
+const SAFE_BASELINE_RATES: Record<string, number> = {
+  USD: 1,
+  EUR: 0.92,
+  GBP: 0.77,
+  SAR: 3.75,
+  AED: 3.67,
+  CAD: 1.39,
+  AUD: 1.52,
+  INR: 84.5,
+  CNY: 7.24,
+  JPY: 154,
+  PKR: 277.1,
+  QAR: 3.64,
+  KWD: 0.307,
+  OMR: 0.385,
+  BHD: 0.377,
+  TRY: 34.5,
+  RUB: 96,
+  KRW: 1390,
+  BDT: 119.5,
+  AFN: 71,
+  IRR: 42000,
+  IQD: 1310,
+  CHF: 0.88,
+  SGD: 1.34,
+  MYR: 4.45,
+  THB: 35,
+  NZD: 1.68,
+  ZAR: 18.2,
+  BRL: 5.8,
+  MXN: 20,
+  IDR: 15900,
+  PHP: 58,
+  LKR: 295,
+  NPR: 135,
+  EGP: 49,
+  NGN: 1550,
+  KES: 129,
+};
+
+async function fetchJsonWithTimeout(url: string, ms = 7000): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
 
 export function CurrencyGoldRates() {
   const [currencyData, setCurrencyData] = useState<CurrencyData | null>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const cached = localStorage.getItem('lastRates');
+        const cached = localStorage.getItem('atp_all_rates_v3') || localStorage.getItem('lastRates');
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (parsed?.rates && parsed.rates['PKR']) return parsed;
+          if (parsed?.rates && parsed.rates['PKR']) return { rates: parsed.rates };
         }
       } catch {}
     }
-    return null;
+    return { rates: SAFE_BASELINE_RATES };
   });
-  const [goldData, setGoldData] = useState<GoldRateData | null>(() => {
+  const [goldData, setGoldData] = useState<GoldRateData>(() => {
     if (typeof window !== 'undefined') {
       try {
+        const cachedV3 = localStorage.getItem('atp_all_rates_v3');
+        if (cachedV3) {
+          const p = JSON.parse(cachedV3);
+          if (p?.gold && p.gold > 1500) {
+            return {
+              pricePerOunceUSD: p.gold,
+              silverPerOunceUSD: p.silver || 32,
+              btcUSD: p.btc || 95000,
+              lastUpdated: p.time || new Date().toLocaleTimeString(),
+            };
+          }
+        }
         const cachedGold = localStorage.getItem('lastGoldRate');
         if (cachedGold) {
           const parsed = JSON.parse(cachedGold);
-          if (parsed?.pricePerOunceUSD && parsed.pricePerOunceUSD > 3000) return parsed;
+          if (parsed?.pricePerOunceUSD && parsed.pricePerOunceUSD > 1500) return parsed;
         }
       } catch {}
     }
     return {
-      pricePerOunceUSD: 4135.32,
+      pricePerOunceUSD: 3689,
+      silverPerOunceUSD: 34.5,
+      btcUSD: 98000,
       lastUpdated: new Date().toLocaleTimeString(),
     };
   });
-  const [loading, setLoading] = useState<boolean>(true);
+  const [rateSource, setRateSource] = useState<'live' | 'cached' | 'standard'>('live');
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
+  const isFetchingRef = React.useRef<boolean>(false);
+  const latestGoldRef = React.useRef<GoldRateData>(goldData);
+  latestGoldRef.current = goldData;
 
-  // Top Converter state
-  const [fromAmount, setFromAmount] = useState<number | string>(500);
+  // Top Converter & Table Search state
+  const [fromAmount, setFromAmount] = useState<number | string>(100);
   const [fromCurrency, setFromCurrency] = useState<string>('USD');
   const [toCurrency, setToCurrency] = useState<string>('PKR');
+  const [countrySearch, setCountrySearch] = useState<string>('');
 
   // FAQ accordion state
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // 1. Multi-layer Gold Fetcher (3-layer fallback)
-  const getGoldPrice = async (): Promise<number> => {
-    // Layer 1: gold-api.com
+  // 1. Multi-layer Gold Fetcher (4-layer error-proof fallback)
+  const getGoldPrice = async (): Promise<number | null> => {
     try {
-      const r1 = await fetch('https://api.gold-api.com/price/XAU');
-      if (r1.ok) {
-        const d1 = await r1.json();
-        const p1 = parseFloat(d1?.price);
-        if (!isNaN(p1) && p1 > 3000) return p1;
-      }
+      const d1 = await fetchJsonWithTimeout('https://api.gold-api.com/price/XAU');
+      const p1 = parseFloat(d1?.price);
+      if (!isNaN(p1) && p1 > 1500) return p1;
     } catch {}
 
-    // Layer 2: metals.live
     try {
-      const r2 = await fetch('https://api.metals.live/v1/spot/gold');
-      if (r2.ok) {
-        const d2 = await r2.json();
-        const raw = Array.isArray(d2) ? d2[0]?.price : d2?.price;
-        const p2 = parseFloat(raw);
-        if (!isNaN(p2) && p2 > 3000) return p2;
-      }
+      const d2 = await fetchJsonWithTimeout('https://data-asg.goldprice.org/db/XAUUSD.json');
+      const p2 = parseFloat(d2?.items?.[0]?.xauPrice ?? d2?.items?.[0]?.curr);
+      if (!isNaN(p2) && p2 > 1500) return p2;
     } catch {}
 
-    // Layer 3: Today's live benchmark fallback
-    return 4135.32;
+    try {
+      const d3 = await fetchJsonWithTimeout('https://api.metals.live/v1/spot/gold');
+      const raw = Array.isArray(d3) ? d3[0]?.price : d3?.price;
+      const p3 = parseFloat(raw);
+      if (!isNaN(p3) && p3 > 1500) return p3;
+    } catch {}
+
+    return null;
   };
 
-  // 2. Multi-layer Currency Fetcher (2 APIs + cached fallback)
-  const getCurrencyRates = async (): Promise<Record<string, number>> => {
-    // API 1: open.er-api.com
+  // Silver XAG/USD Fetcher
+  const getSilverPrice = async (): Promise<number | null> => {
     try {
-      const res1 = await fetch('https://open.er-api.com/v6/latest/USD');
-      if (res1.ok) {
-        const json1 = await res1.json();
-        if (json1?.rates && json1.rates['PKR']) return json1.rates;
-      }
+      const d = await fetchJsonWithTimeout('https://api.gold-api.com/price/XAG');
+      const p = parseFloat(d?.price);
+      if (!isNaN(p) && p > 10) return p;
     } catch {}
+    return null;
+  };
 
-    // API 2: open exchangerate API
+  // Bitcoin BTC/USD Multi-Source Fetcher
+  const getBtcPrice = async (): Promise<number | null> => {
     try {
-      const res2 = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
-      if (res2.ok) {
-        const json2 = await res2.json();
-        if (json2?.rates && json2.rates['PKR']) return json2.rates;
-      }
+      const d1 = await fetchJsonWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+      if (d1?.bitcoin?.usd) return Number(d1.bitcoin.usd);
     } catch {}
+    try {
+      const d2 = await fetchJsonWithTimeout('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+      if (d2?.price) return parseFloat(d2.price);
+    } catch {}
+    try {
+      const d3 = await fetchJsonWithTimeout('https://api.coinbase.com/v2/prices/BTC-USD/spot');
+      if (d3?.data?.amount) return parseFloat(d3.data.amount);
+    } catch {}
+    return null;
+  };
 
-    // Fallback: Check local storage
-    if (typeof window !== 'undefined') {
+  // 2. Multi-layer Currency Fetcher (3 APIs + cached fallback)
+  const getCurrencyRates = async (): Promise<Record<string, number> | null> => {
+    const urls = [
+      'https://open.er-api.com/v6/latest/USD',
+      'https://api.exchangerate-api.com/v4/latest/USD',
+      'https://api.frankfurter.app/latest?from=USD',
+    ];
+    for (const url of urls) {
       try {
-        const cached = localStorage.getItem('lastRates');
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed?.rates && parsed.rates['PKR']) return parsed.rates;
+        const json = await fetchJsonWithTimeout(url);
+        if (json?.rates && json.rates['PKR']) {
+          return { ...SAFE_BASELINE_RATES, USD: 1, ...json.rates };
         }
       } catch {}
     }
-
-    // Baseline fallback with verified 277.10 PKR rate
-    return {
-      USD: 1,
-      PKR: 277.1,
-      EUR: 0.92,
-      GBP: 0.77,
-      SAR: 3.75,
-      AED: 3.67,
-      CAD: 1.36,
-      AUD: 1.51,
-      QAR: 3.64,
-      KWD: 0.31,
-      OMR: 0.38,
-      BHD: 0.38,
-      CNY: 7.12,
-      JPY: 148.5,
-      INR: 83.9,
-      TRY: 34.2,
-      MYR: 4.28,
-      SGD: 1.31,
-      CHF: 0.86,
-    };
+    return null;
   };
 
-  // Fetch Currency & Gold Rates
+  // Fetch Currency, Gold, Silver & BTC Rates
   const fetchData = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    setLoading(true);
+
     try {
       setError(null);
+      const [liveRates, liveGold, liveSilver, liveBtc] = await Promise.all([
+        getCurrencyRates(),
+        getGoldPrice(),
+        getSilverPrice(),
+        getBtcPrice(),
+      ]);
 
-      // Execute in parallel
-      const [rates, goldPrice] = await Promise.all([getCurrencyRates(), getGoldPrice()]);
-
-      const newCurrencyData: CurrencyData = { rates };
-      setCurrencyData(newCurrencyData);
-
-      const newGoldData: GoldRateData = {
-        pricePerOunceUSD: goldPrice,
-        lastUpdated: new Date().toLocaleTimeString(),
-      };
-      setGoldData(newGoldData);
-
-      const now = new Date();
-      setLastRefreshed(now);
-
-      // Dynamic SEO Title & Meta Description - Fixes Indexing Issue
-      const usdToPkr = rates['PKR'] || 278.5;
-      const goldPerOunceUSD = goldPrice;
-      const perTolaPKR = (goldPerOunceUSD * usdToPkr / 31.1035) * 11.664;
-      const per10GramPKR = (perTolaPKR / 11.664) * 10;
-      const sarafaTola = perTolaPKR * 1.025;
-      const formattedDate = now.toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Karachi' });
-
-      const newTitle = `USD to PKR Today ${usdToPkr.toFixed(2)} - 500 USD = ${Math.round(usdToPkr * 500).toLocaleString('en-US')} PKR | Gold Per Tola Rs.${Math.round(sarafaTola).toLocaleString('en-US')} - ${formattedDate}`;
-      document.title = newTitle;
-
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) {
-        metaDesc.setAttribute('content', `Live USD to PKR today ${usdToPkr.toFixed(2)}, 500 USD = ${Math.round(usdToPkr * 500).toLocaleString('en-US')} PKR. Gold per tola Rs.${Math.round(sarafaTola).toLocaleString('en-US')}, 10 gram Rs.${Math.round(per10GramPKR).toLocaleString('en-US')}. Updated ${formattedDate}.`);
-      }
-
-      // Save to localStorage for instant offline access
+      let cachedV3: any = null;
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('lastRates', JSON.stringify(newCurrencyData));
-          localStorage.setItem('lastGoldRate', JSON.stringify(newGoldData));
+          cachedV3 = JSON.parse(localStorage.getItem('atp_all_rates_v3') || 'null');
         } catch {}
+      }
+
+      const currentGold = latestGoldRef.current;
+
+      if (liveRates) {
+        const mergedRates = liveRates;
+        const goldVal = liveGold ?? cachedV3?.gold ?? currentGold.pricePerOunceUSD;
+        const silverVal = liveSilver ?? cachedV3?.silver ?? currentGold.silverPerOunceUSD ?? 34.5;
+        const btcVal = liveBtc ?? cachedV3?.btc ?? currentGold.btcUSD ?? 98000;
+        const nowStr = new Date().toLocaleTimeString('en-PK');
+
+        setCurrencyData({ rates: mergedRates });
+        setGoldData({
+          pricePerOunceUSD: goldVal,
+          silverPerOunceUSD: silverVal,
+          btcUSD: btcVal,
+          lastUpdated: nowStr,
+        });
+        setRateSource('live');
+        setLastRefreshed(new Date());
+
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem('lastRates', JSON.stringify({ rates: mergedRates }));
+            localStorage.setItem(
+              'lastGoldRate',
+              JSON.stringify({ pricePerOunceUSD: goldVal, silverPerOunceUSD: silverVal, btcUSD: btcVal, lastUpdated: nowStr })
+            );
+            localStorage.setItem(
+              'atp_all_rates_v3',
+              JSON.stringify({
+                rates: mergedRates,
+                btc: btcVal,
+                gold: goldVal,
+                silver: silverVal,
+                pkr: mergedRates.PKR,
+                time: nowStr,
+              })
+            );
+          } catch {}
+        }
+      } else if (cachedV3?.rates) {
+        setCurrencyData({ rates: { ...SAFE_BASELINE_RATES, ...cachedV3.rates } });
+        setGoldData({
+          pricePerOunceUSD: liveGold ?? cachedV3.gold ?? currentGold.pricePerOunceUSD,
+          silverPerOunceUSD: liveSilver ?? cachedV3.silver ?? currentGold.silverPerOunceUSD ?? 34.5,
+          btcUSD: liveBtc ?? cachedV3.btc ?? currentGold.btcUSD ?? 98000,
+          lastUpdated: cachedV3.time || new Date().toLocaleTimeString('en-PK'),
+        });
+        setRateSource('cached');
+      } else {
+        setCurrencyData({ rates: SAFE_BASELINE_RATES });
+        setRateSource('standard');
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error loading live rates';
       setError(msg);
+      setRateSource('cached');
     } finally {
       setLoading(false);
+      isFetchingRef.current = false;
     }
   }, []);
 
   useEffect(() => {
     fetchData();
-    // Auto refetch every 60 seconds (60000ms)
-    const interval = setInterval(fetchData, 60000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchData();
+      }
+    }, 90000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') fetchData();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [fetchData]);
 
   // All available currency codes
@@ -274,36 +399,49 @@ export function CurrencyGoldRates() {
     };
   }, [currencyData, fromAmount, fromCurrency, toCurrency]);
 
-  // Gold Calculations
-  // 1 Ounce = 31.1035 grams
-  // 1 Tola = 11.664 grams
+  // Gold, Silver & Bitcoin Calculations
+  // 1 Ounce = 31.1035 grams, 1 Tola = 11.664 grams
   const goldMetrics = useMemo(() => {
-    const usdToPkr = currencyData?.rates?.['PKR'] || 278.5;
-    const ounceUSD = goldData?.pricePerOunceUSD || 4135.32;
+    const usdToPkr = currencyData?.rates?.['PKR'] || 277.1;
+    const ounceUSD = goldData?.pricePerOunceUSD || 3689;
+    const silverOunceUSD = goldData?.silverPerOunceUSD || 34.5;
+    const btcUSD = goldData?.btcUSD || 98000;
 
-    // Gold Per Ounce
     const ouncePKR = ounceUSD * usdToPkr;
-
-    // Gold Per Gram
     const gramUSD = ounceUSD / 31.1035;
     const gramPKR = gramUSD * usdToPkr;
-
-    // Gold Per 10 Gram
     const tenGramUSD = gramUSD * 10;
     const tenGramPKR = gramPKR * 10;
-
-    // Gold Per Tola = (ounceUSD / 31.1035 * 11.664) * usdToPkr
     const tolaUSD = (ounceUSD / 31.1035) * 11.664;
     const tolaPKR = tolaUSD * usdToPkr;
+    const tola22K = tolaPKR * 0.916;
+    const tola21K = tolaPKR * 0.875;
+
+    const silverTolaPKR = (silverOunceUSD / 31.1035) * 11.664 * usdToPkr;
+    const silverGramPKR = silverTolaPKR / 11.664;
 
     return {
       usdToPkr,
+      btcUSD,
+      btcPKR: btcUSD * usdToPkr,
       ounce: { usd: ounceUSD, pkr: ouncePKR },
-      tola: { usd: tolaUSD, pkr: tolaPKR },
+      tola: { usd: tolaUSD, pkr: tolaPKR, k22: tola22K, k21: tola21K },
       tenGram: { usd: tenGramUSD, pkr: tenGramPKR },
       gram: { usd: gramUSD, pkr: gramPKR },
+      silver: { ounceUSD: silverOunceUSD, tolaPKR: silverTolaPKR, gramPKR: silverGramPKR },
     };
   }, [currencyData, goldData]);
+
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return POPULAR_CURRENCIES;
+    return POPULAR_CURRENCIES.filter(
+      (c) =>
+        c.country.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q)
+    );
+  }, [countrySearch]);
 
   // Swap currencies
   const handleSwap = () => {
@@ -415,9 +553,19 @@ export function CurrencyGoldRates() {
 
         {/* Hero Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-semibold mb-3 animate-pulse">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            LIVE - Updated Just Now - 100% Correct Mid-Market Data
+          <div
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold mb-3 ${
+              rateSource === 'live'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
+                : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${rateSource === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
+            {rateSource === 'live'
+              ? '● LIVE - Updated Every 90 Seconds - Mid-Market Data'
+              : rateSource === 'cached'
+                ? '● Showing Last Saved Rates (Offline Cache)'
+                : '● Showing Standard Benchmark Rates'}
           </div>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
             USD to PKR Live Today - 1 USD = {goldMetrics.usdToPkr.toFixed(2)} PKR | Gold Rate Per Tola Rs.{Math.round(goldMetrics.tola.pkr * 1.025).toLocaleString()}
@@ -647,6 +795,44 @@ export function CurrencyGoldRates() {
           </div>
         </div>
 
+        {/* 4 Live Market Cards: USD to PKR, Gold 24K/22K/21K, Bitcoin BTC, Silver Per Tola */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">USD to PKR</div>
+            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+              {goldMetrics.usdToPkr.toFixed(2)} PKR
+            </div>
+            <p className="text-xs text-slate-500 mt-1">1 USD = {goldMetrics.usdToPkr.toFixed(2)} PKR</p>
+          </div>
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gold 24K Per Tola</div>
+            <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
+              Rs. {Math.round(goldMetrics.tola.pkr).toLocaleString('en-PK')}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              22K: {Math.round(goldMetrics.tola.k22).toLocaleString('en-PK')} | 21K: {Math.round(goldMetrics.tola.k21).toLocaleString('en-PK')}
+            </p>
+          </div>
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bitcoin BTC</div>
+            <div className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">
+              ${Math.round(goldMetrics.btcUSD).toLocaleString('en-US')}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              In PKR: {Math.round(goldMetrics.btcPKR).toLocaleString('en-PK')} PKR
+            </p>
+          </div>
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Silver Per Tola</div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+              Rs. {Math.round(goldMetrics.silver.tolaPKR).toLocaleString('en-PK')}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Per Gram: Rs. {Math.round(goldMetrics.silver.gramPKR).toLocaleString('en-PK')}
+            </p>
+          </div>
+        </div>
+
         {/* Crypto Converter Live Module - 100% Safe Isolated Component */}
         <div className="mb-8">
           <CryptoConverter fiatRates={currencyData?.rates} />
@@ -674,7 +860,7 @@ export function CurrencyGoldRates() {
               </div>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">
-              1 USD = {(currencyData?.rates?.['PKR'] || 278.5).toFixed(2)} PKR
+              1 USD = {goldMetrics.usdToPkr.toFixed(2)} PKR
             </div>
           </div>
 
@@ -702,6 +888,32 @@ export function CurrencyGoldRates() {
                   </td>
                   <td className="py-4 px-4 text-amber-600 dark:text-amber-400 font-mono font-extrabold text-base whitespace-nowrap">
                     Rs. {Math.round(goldMetrics.tola.pkr).toLocaleString()}
+                  </td>
+                </tr>
+
+                <tr className="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-colors">
+                  <td className="py-4 px-4 flex items-center gap-2 text-slate-900 dark:text-white font-bold">
+                    <span className="text-xl">💍</span> Per Tola (22K Gold)
+                  </td>
+                  <td className="py-4 px-4 text-slate-600 dark:text-slate-400 font-mono">11.664 g</td>
+                  <td className="py-4 px-4 text-slate-900 dark:text-white font-mono font-bold whitespace-nowrap">
+                    ${Math.round(goldMetrics.tola.usd * 0.916).toLocaleString()}
+                  </td>
+                  <td className="py-4 px-4 text-amber-600 dark:text-amber-400 font-mono font-extrabold text-base whitespace-nowrap">
+                    Rs. {Math.round(goldMetrics.tola.k22).toLocaleString()}
+                  </td>
+                </tr>
+
+                <tr className="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-colors">
+                  <td className="py-4 px-4 flex items-center gap-2 text-slate-900 dark:text-white font-bold">
+                    <span className="text-xl">🔸</span> Per Tola (21K Gold)
+                  </td>
+                  <td className="py-4 px-4 text-slate-600 dark:text-slate-400 font-mono">11.664 g</td>
+                  <td className="py-4 px-4 text-slate-900 dark:text-white font-mono font-bold whitespace-nowrap">
+                    ${Math.round(goldMetrics.tola.usd * 0.875).toLocaleString()}
+                  </td>
+                  <td className="py-4 px-4 text-amber-600 dark:text-amber-400 font-mono font-extrabold text-base whitespace-nowrap">
+                    Rs. {Math.round(goldMetrics.tola.k21).toLocaleString()}
                   </td>
                 </tr>
 
@@ -755,67 +967,79 @@ export function CurrencyGoldRates() {
           </div>
         </div>
 
-        {/* 3. BOTTOM: POPULAR CURRENCY TO PKR TABLE (FOR SEO) */}
+        {/* 3. ALL COUNTRIES CURRENCY RATES IN PKR (SEARCHABLE) */}
         <div className="mb-10 rounded-3xl p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Popular Exchange Rates to PKR (Today Live Rates)
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Top remitted currencies to Pakistan (USD, EUR, GBP, SAR, AED, CAD, AUD)
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                All Countries Currency Rates in PKR (Today Live Rates)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Search USA, UK, Europe, UAE, Saudi Arabia, Canada, Australia, India, GCC &amp; 35+ countries
+              </p>
+            </div>
+            <div className="w-full sm:w-80">
+              <label htmlFor="country-rate-search" className="sr-only">
+                Search Country or Currency
+              </label>
+              <input
+                id="country-rate-search"
+                type="search"
+                value={countrySearch}
+                onChange={(e) => setCountrySearch(e.target.value)}
+                placeholder="Search Country (USA, UK, UAE, Saudi, India)..."
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  <th className="py-3.5 px-4 rounded-l-xl">Currency</th>
-                  <th className="py-3.5 px-4">1 Unit Rate</th>
-                  <th className="py-3.5 px-4">50 Units</th>
+                  <th className="py-3.5 px-4 rounded-l-xl">Country &amp; Currency</th>
+                  <th className="py-3.5 px-4">Code</th>
+                  <th className="py-3.5 px-4">1 Unit = PKR</th>
+                  <th className="py-3.5 px-4">1 PKR = Unit</th>
                   <th className="py-3.5 px-4">100 Units</th>
-                  <th className="py-3.5 px-4">500 Units</th>
-                  <th className="py-3.5 px-4 rounded-r-xl">1,000 Units</th>
+                  <th className="py-3.5 px-4 rounded-r-xl">500 Units</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm font-semibold">
-                {POPULAR_CURRENCIES.filter((c) => c.code !== 'PKR')
-                  .slice(0, 8)
-                  .map((curr) => {
-                    const usdPkr = currencyData?.rates?.['PKR'] || 278.5;
-                    const usdCurr = currencyData?.rates?.[curr.code] || 1;
-                    const oneUnitInPkr = usdPkr / usdCurr;
+                {filteredCountries.map((curr) => {
+                  const usdPkr = currencyData?.rates?.['PKR'] || 277.1;
+                  const ratePerUsd = currencyData?.rates?.[curr.code] || SAFE_BASELINE_RATES[curr.code] || 1;
+                  const oneUnitInPkr = curr.code === 'PKR' ? 1 : usdPkr / ratePerUsd;
+                  const onePkrInUnit = 1 / oneUnitInPkr;
 
-                    return (
-                      <tr
-                        key={curr.code}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
-                      >
-                        <td className="py-3.5 px-4 text-slate-900 dark:text-white font-bold flex items-center gap-2">
-                          <span className="text-lg">{curr.flag}</span>
-                          <div>
-                            <div>{curr.code}</div>
-                            <div className="text-[11px] font-normal text-slate-500">{curr.name}</div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                          Rs. {oneUnitInPkr.toFixed(2)}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">
-                          Rs. {Math.round(oneUnitInPkr * 50).toLocaleString()}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">
-                          Rs. {Math.round(oneUnitInPkr * 100).toLocaleString()}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-emerald-600 font-bold">
-                          Rs. {Math.round(oneUnitInPkr * 500).toLocaleString()}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-900 dark:text-white font-bold">
-                          Rs. {Math.round(oneUnitInPkr * 1000).toLocaleString()}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  return (
+                    <tr
+                      key={curr.code}
+                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="py-3.5 px-4 text-slate-900 dark:text-white font-bold flex items-center gap-2">
+                        <span className="text-lg">{curr.flag}</span>
+                        <div>
+                          <div>{curr.country}</div>
+                          <div className="text-[11px] font-normal text-slate-500">{curr.name}</div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">{curr.code}</td>
+                      <td className="py-3.5 px-4 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                        Rs. {oneUnitInPkr.toFixed(2)}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-slate-600 dark:text-slate-400">
+                        {onePkrInUnit.toFixed(4)}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">
+                        Rs. {Math.round(oneUnitInPkr * 100).toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                        Rs. {Math.round(oneUnitInPkr * 500).toLocaleString()}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

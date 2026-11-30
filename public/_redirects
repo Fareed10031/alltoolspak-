@@ -31,6 +31,7 @@
 /tools/car-accident-settlement-calculator  /global-accident-emergency  301!
 /tools/emergency-os  /global-accident-emergency  301!
 
+/currency  /currency-gold-rates  301!
 /live-currency-gold-rates  /currency-gold-rates  301!
 /live-currency-gold-rates/*  /currency-gold-rates  301!
 /mortgage-calculator  /mortgage-calculator-usa  301!

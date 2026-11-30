@@ -25,6 +25,7 @@ const nextConfig = {
       { source: '/resume-builder', destination: '/ats-resume-builder', permanent: true },
       { source: '/emergency-os', destination: '/global-accident-emergency', permanent: true },
       { source: '/car-accident-settlement-calculator', destination: '/global-accident-emergency', permanent: true },
+      { source: '/currency', destination: '/currency-gold-rates', permanent: true },
       { source: '/live-currency-gold-rates', destination: '/currency-gold-rates', permanent: true },
       { source: '/live-currency-gold-rates/:path*', destination: '/currency-gold-rates', permanent: true },
       { source: '/about', destination: '/about-us', permanent: true },

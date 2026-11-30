@@ -3,8 +3,8 @@ import CurrencyGoldRates from '@/components/tools/CurrencyGoldRates';
 import AllToolsSEO from '../components/AllToolsSEO';
 
 export const metadata = {
-  title: "Free Currency & Gold Rates Pakistan - USD to PKR & Sarafa Gold",
-  description: "Free Currency & Gold Rates Pakistan with live USD to PKR interbank rates and 24K Sarafa gold rates per tola and 10 grams in Pakistan.",
+  title: "Live Currency Rates in Pakistan Today 2026 - USD to PKR, Gold & Bitcoin | AllToolsPK",
+  description: "Live USD to PKR, EUR, GBP, SAR, AED, and 180+ countries currency rates in Pakistan today, plus live Gold 24K/22K/21K per tola, Silver, and Bitcoin BTC rates.",
   alternates: {
     canonical: "https://alltoolspk.com/currency-gold-rates",
   },
