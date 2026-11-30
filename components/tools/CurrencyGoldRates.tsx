@@ -85,7 +85,7 @@ const SAFE_BASELINE_RATES: Record<string, number> = {
   INR: 84.5,
   CNY: 7.24,
   JPY: 154,
-  PKR: 277.1,
+  PKR: 276.49,
   QAR: 3.64,
   KWD: 0.307,
   OMR: 0.385,
@@ -114,6 +114,88 @@ const SAFE_BASELINE_RATES: Record<string, number> = {
   KES: 129,
 };
 
+const CACHE_KEY = 'atp_all_rates_v4';
+const CACHE_MAX_AGE = 10 * 60 * 1000; // 10 minutes
+let hasClearedOldCurrencyCache = false;
+
+function clearOldCurrencyCache() {
+  if (typeof window === 'undefined' || hasClearedOldCurrencyCache) return;
+  hasClearedOldCurrencyCache = true;
+  try {
+    const OLD_KEYS = [
+      'rates_cache',
+      'rates_time',
+      'atp_rates_v2',
+      'atp_all_rates_v3',
+      'atp_rates',
+      'currency_cache',
+      'gold_cache',
+      'lastRates',
+      'lastGoldRate',
+    ];
+    OLD_KEYS.forEach((k) => {
+      try {
+        if (localStorage.getItem(k) !== null) {
+          localStorage.removeItem(k);
+        }
+      } catch {}
+    });
+
+    Object.keys(localStorage).forEach((k) => {
+      if ((k.startsWith('atp_') || k === 'rates_cache') && k !== CACHE_KEY) {
+        try {
+          localStorage.removeItem(k);
+        } catch {}
+      }
+    });
+
+    if ('caches' in window) {
+      caches
+        .keys()
+        .then((names) => {
+          names.forEach((n) => {
+            if (n.includes('currency') || n.includes('rates')) {
+              caches.delete(n);
+            }
+          });
+        })
+        .catch(() => {});
+    }
+  } catch {}
+}
+
+interface FreshV4Cache {
+  rates: Record<string, number>;
+  btc?: number;
+  gold?: number;
+  silver?: number;
+  pkr?: number;
+  savedAt: number;
+}
+
+function readFreshV4Cache(): FreshV4Cache | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw) as Partial<FreshV4Cache> | null;
+    if (!cache || !cache.savedAt || Date.now() - cache.savedAt > CACHE_MAX_AGE) {
+      localStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    if (!cache.rates || !cache.rates['PKR']) {
+      localStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    return cache as FreshV4Cache;
+  } catch {
+    try {
+      localStorage.removeItem(CACHE_KEY);
+    } catch {}
+    return null;
+  }
+}
+
 async function fetchJsonWithTimeout(url: string, ms = 7000): Promise<any> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -130,51 +212,22 @@ async function fetchJsonWithTimeout(url: string, ms = 7000): Promise<any> {
 
 export function CurrencyGoldRates() {
   const [currencyData, setCurrencyData] = useState<CurrencyData | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('atp_all_rates_v3') || localStorage.getItem('lastRates');
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed?.rates && parsed.rates['PKR']) return { rates: parsed.rates };
-        }
-      } catch {}
-    }
+    clearOldCurrencyCache();
     return { rates: SAFE_BASELINE_RATES };
   });
-  const [goldData, setGoldData] = useState<GoldRateData>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cachedV3 = localStorage.getItem('atp_all_rates_v3');
-        if (cachedV3) {
-          const p = JSON.parse(cachedV3);
-          if (p?.gold && p.gold > 1500) {
-            return {
-              pricePerOunceUSD: p.gold,
-              silverPerOunceUSD: p.silver || 32,
-              btcUSD: p.btc || 95000,
-              lastUpdated: p.time || new Date().toLocaleTimeString(),
-            };
-          }
-        }
-        const cachedGold = localStorage.getItem('lastGoldRate');
-        if (cachedGold) {
-          const parsed = JSON.parse(cachedGold);
-          if (parsed?.pricePerOunceUSD && parsed.pricePerOunceUSD > 1500) return parsed;
-        }
-      } catch {}
-    }
-    return {
-      pricePerOunceUSD: 3689,
-      silverPerOunceUSD: 34.5,
-      btcUSD: 98000,
-      lastUpdated: new Date().toLocaleTimeString(),
-    };
-  });
-  const [rateSource, setRateSource] = useState<'live' | 'cached' | 'standard'>('live');
+  const [goldData, setGoldData] = useState<GoldRateData>(() => ({
+    pricePerOunceUSD: 3689,
+    silverPerOunceUSD: 34.5,
+    btcUSD: 98000,
+    lastUpdated: new Date().toLocaleTimeString('en-PK'),
+  }));
+  const [rateSource, setRateSource] = useState<'live' | 'cached' | 'connecting'>('connecting');
+  const [statusLabel, setStatusLabel] = useState<string>('● Connecting to Live... Fetching Fresh Rates');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
   const isFetchingRef = React.useRef<boolean>(false);
+  const retryTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestGoldRef = React.useRef<GoldRateData>(goldData);
   latestGoldRef.current = goldData;
 
@@ -256,13 +309,18 @@ export function CurrencyGoldRates() {
     return null;
   };
 
-  // Fetch Currency, Gold, Silver & BTC Rates
+  // Fetch Currency, Gold, Silver & BTC Rates (Fresh-first, 10-min v4 cache TTL)
   const fetchData = useCallback(async () => {
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     setLoading(true);
 
     try {
+      clearOldCurrencyCache();
       setError(null);
       const [liveRates, liveGold, liveSilver, liveBtc] = await Promise.all([
         getCurrencyRates(),
@@ -271,21 +329,16 @@ export function CurrencyGoldRates() {
         getBtcPrice(),
       ]);
 
-      let cachedV3: any = null;
-      if (typeof window !== 'undefined') {
-        try {
-          cachedV3 = JSON.parse(localStorage.getItem('atp_all_rates_v3') || 'null');
-        } catch {}
-      }
-
+      const freshCache = readFreshV4Cache();
       const currentGold = latestGoldRef.current;
 
       if (liveRates) {
         const mergedRates = liveRates;
-        const goldVal = liveGold ?? cachedV3?.gold ?? currentGold.pricePerOunceUSD;
-        const silverVal = liveSilver ?? cachedV3?.silver ?? currentGold.silverPerOunceUSD ?? 34.5;
-        const btcVal = liveBtc ?? cachedV3?.btc ?? currentGold.btcUSD ?? 98000;
-        const nowStr = new Date().toLocaleTimeString('en-PK');
+        const goldVal = liveGold ?? freshCache?.gold ?? currentGold.pricePerOunceUSD;
+        const silverVal = liveSilver ?? freshCache?.silver ?? currentGold.silverPerOunceUSD ?? 34.5;
+        const btcVal = liveBtc ?? freshCache?.btc ?? currentGold.btcUSD ?? 98000;
+        const now = new Date();
+        const nowStr = now.toLocaleTimeString('en-PK');
 
         setCurrencyData({ rates: mergedRates });
         setGoldData({
@@ -295,45 +348,67 @@ export function CurrencyGoldRates() {
           lastUpdated: nowStr,
         });
         setRateSource('live');
-        setLastRefreshed(new Date());
+        setStatusLabel(`● LIVE - Updated: ${nowStr}`);
+        setLastRefreshed(now);
 
         if (typeof window !== 'undefined') {
           try {
-            localStorage.setItem('lastRates', JSON.stringify({ rates: mergedRates }));
             localStorage.setItem(
-              'lastGoldRate',
-              JSON.stringify({ pricePerOunceUSD: goldVal, silverPerOunceUSD: silverVal, btcUSD: btcVal, lastUpdated: nowStr })
-            );
-            localStorage.setItem(
-              'atp_all_rates_v3',
+              CACHE_KEY,
               JSON.stringify({
                 rates: mergedRates,
                 btc: btcVal,
                 gold: goldVal,
                 silver: silverVal,
-                pkr: mergedRates.PKR,
-                time: nowStr,
+                pkr: mergedRates.PKR || 276.49,
+                savedAt: Date.now(),
               })
             );
           } catch {}
         }
-      } else if (cachedV3?.rates) {
-        setCurrencyData({ rates: { ...SAFE_BASELINE_RATES, ...cachedV3.rates } });
+      } else if (freshCache) {
+        const mergedCachedRates = { ...SAFE_BASELINE_RATES, ...freshCache.rates };
+        const savedTimeStr = new Date(freshCache.savedAt).toLocaleTimeString('en-PK');
+        setCurrencyData({ rates: mergedCachedRates });
         setGoldData({
-          pricePerOunceUSD: liveGold ?? cachedV3.gold ?? currentGold.pricePerOunceUSD,
-          silverPerOunceUSD: liveSilver ?? cachedV3.silver ?? currentGold.silverPerOunceUSD ?? 34.5,
-          btcUSD: liveBtc ?? cachedV3.btc ?? currentGold.btcUSD ?? 98000,
-          lastUpdated: cachedV3.time || new Date().toLocaleTimeString('en-PK'),
+          pricePerOunceUSD: liveGold ?? freshCache.gold ?? currentGold.pricePerOunceUSD,
+          silverPerOunceUSD: liveSilver ?? freshCache.silver ?? currentGold.silverPerOunceUSD ?? 34.5,
+          btcUSD: liveBtc ?? freshCache.btc ?? currentGold.btcUSD ?? 98000,
+          lastUpdated: savedTimeStr,
         });
         setRateSource('cached');
+        setStatusLabel(`● Last Saved - ${savedTimeStr}`);
       } else {
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.removeItem(CACHE_KEY);
+          } catch {}
+        }
         setCurrencyData({ rates: SAFE_BASELINE_RATES });
-        setRateSource('standard');
+        setRateSource('connecting');
+        setStatusLabel('● Connecting to Live... Trying Again');
+        retryTimerRef.current = setTimeout(() => {
+          isFetchingRef.current = false;
+          fetchData();
+        }, 5000);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error loading live rates';
       setError(msg);
-      setRateSource('cached');
+      const freshCache = readFreshV4Cache();
+      if (freshCache) {
+        const savedTimeStr = new Date(freshCache.savedAt).toLocaleTimeString('en-PK');
+        setCurrencyData({ rates: { ...SAFE_BASELINE_RATES, ...freshCache.rates } });
+        setRateSource('cached');
+        setStatusLabel(`● Last Saved - ${savedTimeStr}`);
+      } else {
+        setRateSource('connecting');
+        setStatusLabel('● Connecting to Live... Trying Again');
+        retryTimerRef.current = setTimeout(() => {
+          isFetchingRef.current = false;
+          fetchData();
+        }, 5000);
+      }
     } finally {
       setLoading(false);
       isFetchingRef.current = false;
@@ -341,6 +416,7 @@ export function CurrencyGoldRates() {
   }, []);
 
   useEffect(() => {
+    clearOldCurrencyCache();
     fetchData();
     const interval = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -353,6 +429,7 @@ export function CurrencyGoldRates() {
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearInterval(interval);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [fetchData]);
@@ -554,18 +631,15 @@ export function CurrencyGoldRates() {
         {/* Hero Header */}
         <div className="text-center mb-8">
           <div
+            id="status"
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold mb-3 ${
               rateSource === 'live'
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
-                : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                ? 'live bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
+                : 'cached bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
             }`}
           >
             <span className={`w-2 h-2 rounded-full ${rateSource === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
-            {rateSource === 'live'
-              ? '● LIVE - Updated Every 90 Seconds - Mid-Market Data'
-              : rateSource === 'cached'
-                ? '● Showing Last Saved Rates (Offline Cache)'
-                : '● Showing Standard Benchmark Rates'}
+            {statusLabel}
           </div>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
             USD to PKR Live Today - 1 USD = {goldMetrics.usdToPkr.toFixed(2)} PKR | Gold Rate Per Tola Rs.{Math.round(goldMetrics.tola.pkr * 1.025).toLocaleString()}
