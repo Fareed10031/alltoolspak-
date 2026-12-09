@@ -17,9 +17,9 @@ export const CANONICAL_PAGES: Record<string, CanonicalPageMeta> = {
     slug: '',
     name: 'AllToolsPK',
     category: 'Home',
-    title: 'AllToolsPK - 14 Free Private Online Tools (Finance, PDF, Visa & Utilities)',
+    title: 'AllToolsPK - 15 Free Private Online Tools (Finance, PDF, Voice & Utilities)',
     description:
-      'Use 14 free client-side tools on AllToolsPK: Car Accident Settlement Calculator, Mortgage USA, Paycheck 2026, Amazon EU VAT, OneVisa World, ATS Resume & PDF Suite.',
+      'Use 15 free client-side tools on AllToolsPK: Car Accident Settlement Calculator, Mortgage USA, Paycheck 2026, Amazon EU VAT, AI Voice Generator, ATS Resume & PDF Suite.',
     canonical: `${SITE_URL}/`,
     robots: 'index, follow, max-image-preview:large',
     isTool: false,
@@ -191,6 +191,18 @@ export const CANONICAL_PAGES: Record<string, CanonicalPageMeta> = {
     robots: 'index, follow, max-image-preview:large',
     isTool: true,
     applicationCategory: 'UtilitiesApplication',
+  },
+  'ai-voice-generator': {
+    slug: 'ai-voice-generator',
+    name: 'AI Voice Generator',
+    category: 'Audio & Voice',
+    title: 'AI Voice Generator - Free AI Voice Generator in 32 Languages | AllToolsPK',
+    description:
+      'Free AI Voice Generator in 32 Languages. Create full movie voice, YouTube voiceover, Hero, Girl, Bhoot voice. 100% Free, No Login, Download MP3, Upload Video.',
+    canonical: `${SITE_URL}/ai-voice-generator`,
+    robots: 'index, follow, max-image-preview:large',
+    isTool: true,
+    applicationCategory: 'MultimediaApplication',
   },
   // Supporting tools (kept functional & clean, never broken)
   'password-gen': {
@@ -432,6 +444,12 @@ export const ROUTE_ALIASES: Record<string, string> = {
 
   'unit-convert': 'unit-converter',
   converter: 'unit-converter',
+
+  'ai-voice': 'ai-voice-generator',
+  'voice-generator': 'ai-voice-generator',
+  'text-to-speech': 'ai-voice-generator',
+  tts: 'ai-voice-generator',
+  voiceover: 'ai-voice-generator',
 
   // Companion tool aliases
   'password-generator': 'password-gen',

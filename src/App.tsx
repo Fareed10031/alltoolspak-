@@ -105,6 +105,10 @@ const EmergencyOSTool = dynamic(
   () => import('@/components/tools/EmergencyOSTool').then((m) => m.EmergencyOSTool),
   { ssr: false, loading: () => <p className="text-center py-8 text-slate-500 animate-pulse">Loading Emergency OS...</p> }
 );
+const AiVoiceGeneratorTool = dynamic(
+  () => import('@/components/tools/AiVoiceGeneratorTool').then((m) => m.AiVoiceGeneratorTool),
+  { ssr: false, loading: () => <p className="text-center py-8 text-slate-500 animate-pulse">Loading AI Voice Generator...</p> }
+);
 
 // Companion Tools
 const ImageCompressor = dynamic(
@@ -393,6 +397,8 @@ export default function App() {
         return <OneVisaWorldTool />;
       case 'unit-converter':
         return <UnitConverterTool />;
+      case 'ai-voice-generator':
+        return <AiVoiceGeneratorTool />;
 
       // Companion Tools
       case 'password-gen':

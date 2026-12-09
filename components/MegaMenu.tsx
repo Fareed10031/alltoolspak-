@@ -16,6 +16,7 @@ const allTools = [
   { name: "Image to PDF", href: "/image-to-pdf", icon: "🖼️", bg: "bg-blue-50" },
   { name: "QR Code Generator", href: "/qr-code-generator", icon: "🔳", bg: "bg-green-50" },
   { name: "Car Accident Settlement Calculator", href: "/global-accident-emergency", icon: "🚑", bg: "bg-rose-50" },
+  { name: "AI Voice Generator", href: "/ai-voice-generator", icon: "🎙️", bg: "bg-blue-50" },
 ];
 
 export default function MegaMenu() {

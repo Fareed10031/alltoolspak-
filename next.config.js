@@ -34,6 +34,8 @@ const nextConfig = {
       { source: '/terms', destination: '/terms-of-service', permanent: true },
       { source: '/terms-and-conditions', destination: '/terms-of-service', permanent: true },
       { source: '/contact', destination: '/contact-us', permanent: true },
+      { source: '/ai-voice', destination: '/ai-voice-generator', permanent: true },
+      { source: '/voice-generator', destination: '/ai-voice-generator', permanent: true },
     ];
   },
 };

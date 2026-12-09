@@ -155,6 +155,7 @@ const SITEMAP_TOOL_SLUGS = [
   'age-calculator',
   'onevisa-world-visa-points',
   'unit-converter',
+  'ai-voice-generator',
 ];
 
 const SITEMAP_LEGAL_SLUGS = [
@@ -389,6 +390,49 @@ app.post('/api/ai', async (req: Request, res: Response) => {
   } catch (err: any) {
     console.warn('[Server] /api/ai error recovered:', err);
     return res.status(200).json({ text: '', source: 'safe-fallback' });
+  }
+});
+
+// Safe TTS MP3 audio proxy endpoint for AI Voice Generator MP3 export
+app.get('/api/tts', async (req: Request, res: Response) => {
+  try {
+    const tlRaw = typeof req.query.tl === 'string' ? req.query.tl.trim() : 'en';
+    const qRaw = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+    if (!qRaw || qRaw.length > 220) {
+      return res.status(400).json({ error: 'Text chunk must be between 1 and 220 characters' });
+    }
+    if (!/^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/.test(tlRaw)) {
+      return res.status(400).json({ error: 'Invalid language code' });
+    }
+
+    const upstreamUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(
+      tlRaw
+    )}&client=tw-ob&q=${encodeURIComponent(qRaw)}`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const upstreamRes = await fetch(upstreamUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        Referer: 'https://translate.google.com/',
+      },
+    });
+    clearTimeout(timer);
+
+    if (!upstreamRes.ok) {
+      return res.status(502).json({ error: 'TTS upstream unavailable' });
+    }
+
+    const arrayBuf = await upstreamRes.arrayBuffer();
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send(Buffer.from(arrayBuf));
+  } catch (err) {
+    console.warn('[Server] /api/tts error:', err);
+    return res.status(502).json({ error: 'Failed to synthesize audio chunk' });
   }
 });
 

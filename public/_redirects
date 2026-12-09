@@ -30,6 +30,9 @@
 /tools/unit-converter  /unit-converter  301!
 /tools/car-accident-settlement-calculator  /global-accident-emergency  301!
 /tools/emergency-os  /global-accident-emergency  301!
+/tools/ai-voice-generator  /ai-voice-generator  301!
+/ai-voice  /ai-voice-generator  301!
+/voice-generator  /ai-voice-generator  301!
 
 /currency  /currency-gold-rates  301!
 /live-currency-gold-rates  /currency-gold-rates  301!
@@ -69,6 +72,7 @@
 /age-calculator  /index.html  200
 /onevisa-world-visa-points  /index.html  200
 /unit-converter  /index.html  200
+/ai-voice-generator  /index.html  200
 /privacy-policy  /index.html  200
 /terms-of-service  /index.html  200
 /contact-us  /index.html  200

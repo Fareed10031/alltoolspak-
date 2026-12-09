@@ -65,6 +65,10 @@ const UnitConverterTool = dynamic(
   () => import('@/components/tools/UnitConverterTool').then((m) => m.UnitConverterTool),
   { ssr: false, loading: renderLoading('Unit Converter') }
 );
+const AiVoiceGeneratorTool = dynamic(
+  () => import('@/components/tools/AiVoiceGeneratorTool').then((m) => m.AiVoiceGeneratorTool),
+  { ssr: false, loading: renderLoading('AI Voice Generator') }
+);
 
 // Supporting Tools
 const ReziClonePro = dynamic(
@@ -291,6 +295,18 @@ export const tools: ToolItem[] = [
     category: 'Calculators',
     badge: 'Convert',
     path: '/tools/unit-converter',
+  },
+
+  // 15 - AI Voice Generator
+  {
+    id: 'ai-voice-generator',
+    slug: 'ai-voice-generator',
+    name: 'AI Voice Generator',
+    description: 'Free AI Voice Generator in 32 languages. Create movie, YouTube, Hero, Girl, Bhoot voiceovers & export MP3.',
+    component: AiVoiceGeneratorTool,
+    category: 'Audio & Voice',
+    badge: '32 Languages',
+    path: '/ai-voice-generator',
   },
 
   // Supporting / Legacy Companion Tools

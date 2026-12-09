@@ -39,6 +39,7 @@ export default function Footer(_props?: FooterProps) {
                 <li><a href="/age-calculator" className="text-gray-400 hover:text-white">Age Calculator</a></li>
                 <li><a href="/onevisa-world-visa-points" className="text-gray-400 hover:text-white">OneVisa World Visa Points</a></li>
                 <li><a href="/unit-converter" className="text-gray-400 hover:text-white">Unit Converter</a></li>
+                <li><a href="/ai-voice-generator" className="text-gray-400 hover:text-white">AI Voice Generator</a></li>
               </ul>
             </div>
           </div>

@@ -348,6 +348,30 @@ export const TOOLS: ToolItem[] = [
     isFeatured: true,
     isNew: true,
   },
+
+  // 15 - Tool #15: AI Voice Generator
+  {
+    slug: "ai-voice-generator",
+    name: "AI Voice Generator",
+    shortName: "AI Voice",
+    desc: "Free AI Voice Generator in 32 languages. Create full movie, YouTube, Hero, Girl, Bhoot voiceovers & export MP3.",
+    description: "Free AI Voice Generator in 32 languages. Create full movie, YouTube, Hero, Girl, Bhoot voiceovers & export MP3.",
+    badge: "32 Languages",
+    badgeColor: "bg-blue-50 text-blue-700 border border-blue-200",
+    tag: "Generator",
+    category: "Audio & Voice",
+    colorIndex: 2,
+    color: "bg-gradient-to-br from-blue-600 to-indigo-700",
+    icon: (
+      <div className="w-full h-full flex items-center justify-center text-white text-2xl" aria-label="AI Voice Generator Icon">
+        🎙️
+      </div>
+    ),
+    path: "/ai-voice-generator",
+    url: "/ai-voice-generator",
+    isFeatured: true,
+    isNew: true,
+  },
 ];
 
 export const COLORS = [

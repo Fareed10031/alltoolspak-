@@ -34,7 +34,7 @@ export function HomePage({ onSelectTool, onNavigate }: HomePageProps) {
       <section className="pt-16 pb-12 sm:pt-24 sm:pb-16 text-center px-4 sm:px-6 max-w-5xl mx-auto">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 mb-6 shadow-xs">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>14 Free Online Tools • 100% Private Client-Side Suite</span>
+          <span>15 Free Online Tools • 100% Private Client-Side Suite</span>
         </div>
 
         <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.08] mb-5">
